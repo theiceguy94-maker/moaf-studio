@@ -2968,6 +2968,135 @@ html{scrollbar-width:thin;scrollbar-color:#8a6a52 #241812}
 .legal-sheet p:last-child{margin-bottom:0}
 .legal-close{position:absolute;top:14px;inset-inline-end:14px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,244,228,.35);background:rgba(255,244,228,.08);color:var(--cream);font-size:17px;line-height:1}
 @media(max-width:560px){.legal-sheet{padding:28px 22px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+
+/* ============================================================
+   Smoothness pass + live-check fixes — same design, same
+   brown #493229 / cream #F2E9DC, red #9E2938 as small touches.
+   GPU budget: backdrop-filter lives only on the nav and the
+   open panels (menu, detail sheet, legal veil, toast); every
+   other glass surface keeps its look with a semi-opaque fill.
+   Motion animates transform/opacity only; will-change exists
+   only while an interaction is actually running.
+   ============================================================ */
+:root{
+  --glass-blur:blur(14px) saturate(155%) brightness(1.04);
+  --glass-blur-soft:blur(10px) saturate(145%);
+}
+a,button{touch-action:manipulation}
+.passage,.passage button{touch-action:pan-y}
+
+/* --- header: glass that stays readable over cream sections --- */
+header.nav{
+  backdrop-filter:var(--glass-blur);-webkit-backdrop-filter:var(--glass-blur);
+  transition:background .35s,border-color .35s;
+}
+header.nav.scrolled{
+  background:linear-gradient(135deg,rgba(92,64,50,.94),rgba(51,35,28,.97) 46%,rgba(36,24,18,.98));
+  border-color:rgba(255,244,228,.34);
+}
+
+/* --- backdrop budget: semi-opaque fills replace blur elsewhere --- */
+.hero-sub,.channel,.brief,.brief input,.brief textarea,#cursor,#cursor.word{
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.hero-sub{background:linear-gradient(140deg,rgba(255,248,236,.22),rgba(86,60,46,.52) 48%,rgba(43,30,23,.68))}
+.channel,.brief{background:linear-gradient(150deg,rgba(255,248,236,.26),rgba(86,60,46,.62) 55%,rgba(43,30,23,.76))}
+.brief input,.brief textarea{background:linear-gradient(150deg,rgba(255,248,236,.16),rgba(73,50,41,.36))}
+.brief input:focus,.brief textarea:focus{background:linear-gradient(150deg,rgba(255,248,236,.22),rgba(73,50,41,.44))}
+#menu{backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%)}
+.detail-sheet{backdrop-filter:blur(14px) saturate(155%);-webkit-backdrop-filter:blur(14px) saturate(155%)}
+#detail .scrim{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.legal-veil{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#toast{backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%)}
+@media(pointer:coarse){
+  header.nav,header.nav.scrolled{backdrop-filter:blur(10px) saturate(150%);-webkit-backdrop-filter:blur(10px) saturate(150%)}
+  .hero-sub,.brief,.channel{backdrop-filter:none;-webkit-backdrop-filter:none}
+  #menu{backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%)}
+  .detail-sheet{backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%)}
+  #toast{backdrop-filter:blur(8px) saturate(150%);-webkit-backdrop-filter:blur(8px) saturate(150%)}
+  .legal-veil{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+}
+
+/* --- will-change only while interacting --- */
+.slab,.passage-glow,.veil-half,.turn-card,.turn-card .sheen,.hero h1 .ltr,
+.found-card,.price-card,.other-card,.foot-big .fb-l{will-change:auto}
+.passage.dragging .slab,.passage.is-moving .slab{will-change:transform}
+#langVeil.on .veil-half{will-change:transform}
+#detail.open .detail-sheet,#detail.open .turn-card{will-change:transform}
+
+/* --- transitions: transform/opacity (paint-only colour ok) --- */
+button,.btn,nav.links a,.channel,.other-card,.sticky-cta a{
+  transition-property:transform,background-color,border-color,color,opacity;
+}
+.slab-face{transition:background .4s,border-color .4s}
+.found-card,.price-card,.other-card,.channel,.step,.fp-tile{
+  transition:transform .35s var(--ease-out),border-color .3s,background-color .3s;
+}
+.skip-link{top:0;transform:translateY(-120%);transition:transform .25s var(--ease)}
+.skip-link:focus{transform:none}
+.burger span{transition:transform .35s var(--ease)}
+.burger[aria-expanded="true"] span:nth-child(1){top:16px;transform:translateY(4px) rotate(45deg)}
+.burger[aria-expanded="true"] span:nth-child(2){top:23px;transform:translateY(-4px) rotate(-45deg)}
+.kicker::before{transition:transform .6s var(--ease-out) .1s;transform-origin:100% 50%}
+html[dir="ltr"] .kicker::before{transform-origin:0 50%}
+.reveal:not(.in) .kicker::before,.kicker.reveal:not(.in)::before{width:30px;transform:scaleX(0)}
+.passage-seg::before{transition:background .35s,transform .35s var(--ease-out)}
+.passage-seg.on::before{height:6px;margin-top:-3px;transform:scaleY(1.85)}
+
+/* --- light spot: never blocks or washes over text, esp. touch --- */
+.hero::before{pointer-events:none;opacity:.55}
+.channel::after,.qa::after,.step::after,.intro-facts div::after,
+.found-card::after,.slab-face::before,.slab-face::after,.passage-glow{pointer-events:none}
+@media(hover:none),(pointer:coarse){
+  .hero::before{
+    opacity:.34;
+    background:
+      radial-gradient(26% 17% at 84% 8%,rgba(255,240,220,.15),transparent 62%),
+      conic-gradient(from 210deg at 78% 16%,transparent 0deg,rgba(200,165,130,.09) 70deg,transparent 150deg,rgba(242,233,220,.06) 230deg,transparent 320deg);
+  }
+  .passage-glow{opacity:.42}
+  .channel::after{opacity:.45}
+  .intro-facts div:hover::after,.step:hover::after,.qa:hover::after{opacity:0}
+}
+
+/* --- sticky bar: content can always scroll clear of it --- */
+@media(max-width:720px){
+  body{padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #toast{bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+}
+
+/* --- pricing arc: light field sits above the title, never cuts it --- */
+.pricing{
+  background:
+    radial-gradient(1200px 620px at 92% -38%,rgba(200,165,130,.18),transparent 62%),
+    linear-gradient(180deg,rgba(51,35,28,.88),rgba(36,24,18,.92));
+}
+.pricing .wrap{position:relative;z-index:1}
+.pricing h2,.pricing .kicker{position:relative;z-index:1}
+
+/* --- price amount + copyright + ordered list --- */
+.fp-amount{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
+.fp-num,.fp-unit{white-space:nowrap}
+.foot-copy{unicode-bidi:isolate;white-space:nowrap}
+.next-steps ol{list-style:decimal;padding-inline-start:1.6em}
+.next-steps li{padding-inline-start:.2em}
+
+/* --- offscreen / hidden tab: animations rest --- */
+.anim-paused{animation-play-state:paused!important}
+html.tab-hidden *,html.tab-hidden *::before,html.tab-hidden *::after{
+  animation-play-state:paused!important;
+}
+footer{content-visibility:auto;contain-intrinsic-size:auto 720px}
+@media(max-width:760px){footer{contain-intrinsic-size:auto 1180px}}
+
+/* --- reduced motion: no smooth scroll, no loops, gentle fades --- */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .marquee-track,.badge-rotor svg,.passage-hand,.stage-hint .hand,
+  .scroll-hint .line::after,.hero-disc,.hero::before{animation:none!important}
+  .js .reveal{transition:opacity .2s linear!important;transform:none!important}
+  .passage.dragging .slab,.passage.is-moving .slab,#langVeil.on .veil-half{will-change:auto}
+}
 </style>
 </head>
 <body>
@@ -3145,50 +3274,50 @@ html{scrollbar-width:thin;scrollbar-color:#8a6a52 #241812}
 <!-- ============ FOUNDING PRICING ============ -->
 <section class="pricing" id="pricing">
   <div class="wrap">
-    <p class="kicker reveal" data-i18n="price_kicker">04 · الأسعار الثابتة</p>
-    <h2 class="reveal d1" data-i18n-html="price_h">أسعار ثابتة،<br>واضحة <em>من أول يوم.</em></h2>
-    <p class="price-lead reveal d2" data-i18n="price_lead">أسعارنا ثابتة: الرقم الذي تراه اليوم هو الرقم نفسه غداً، لا يرتفع بعد عدد من المشاريع ولا يتغيّر بحسب توقيتك. كل رقم هنا بداية واضحة لا فخّاً صغيراً — ورقمك النهائي يُبنى على مشروعك ويُثبَّت أمامك قبل أن يبدأ أي عمل.</p>
+    <p class="kicker reveal" data-i18n="price_kicker">04 · أسعار بداية ثابتة</p>
+    <h2 class="reveal d1" data-i18n-html="price_h">أسعار بداية ثابتة،<br>واضحة <em>من أول يوم.</em></h2>
+    <p class="price-lead reveal d2" data-i18n="price_lead">أسعار بداية ثابتة: الرقم الذي تراه اليوم هو الرقم نفسه غداً، لا يرتفع بعد عدد من المشاريع ولا يتغيّر بحسب توقيتك. كل رقم هنا بداية واضحة لا فخّاً صغيراً — ورقمك النهائي يُبنى على مشروعك ويُثبَّت أمامك قبل أن يبدأ أي عمل.</p>
     <ul class="founding-grid">
       <li class="reveal"><a class="fp-tile is-star" href="#contact">
         <span class="fp-badge" data-i18n="fp_star_badge">نجمة البداية</span>
         <h3 data-i18n="fp5_t">باقة المقهى والمطعم</h3>
         <p data-i18n="fp5_d">منيو رقمي على هويتك، وملف خرائط جوجل، وصفحة واحدة تفاعلية — ثلاث خدمات تُفتح لك دفعة واحدة.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">990</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">990</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp1_t">ملف خرائط جوجل</h3>
         <p data-i18n="fp1_d">إنشاء ملف نشاطك أو تحديثه: موقع دقيق، وساعات صحيحة، وطريق قصير إليك.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">99</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">99</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp2_t">منيو رقمي على الهوية</h3>
         <p data-i18n="fp2_d">قائمة تُفتح بلمسة أو رمز QR، بألوانك وخطوطك، وتُحدَّث في دقائق.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">299</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">299</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp3_t">صفحة واحدة تفاعلية</h3>
         <p data-i18n="fp3_d">صفحة تتحرك تحت إصبع زائرك وتقوده بخطوات قصيرة إلى التواصل معك.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">690</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">690</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp4_t">موقع حتى خمس صفحات</h3>
         <p data-i18n="fp4_d">موقع كامل بالعربية والإنجليزية، من الفكرة إلى يوم النشر.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">1,490</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">1,490</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp6_t">تجهيز متجر سلة أو زد</h3>
         <p data-i18n="fp6_d">متجر مرتّب على هويتك، يقصّر على عميلك الطريق إلى الشراء.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">990</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">990</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp7_t">صيانة شهرية</h3>
         <p data-i18n="fp7_d">نبقى بجانب مشروعك شهراً بعد شهر: تحديث ومتابعة واطمئنان.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">99</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span><span class="fp-unit" data-i18n="fp_per_month">شهرياً</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">99</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span><span class="fp-unit" data-i18n="fp_per_month">شهرياً</span></span>
       </a></li>
       <li class="reveal"><a class="fp-tile " href="#contact">
         <h3 data-i18n="fp8_t">جلسة تعليم</h3>
         <p data-i18n="fp8_d">تعلّم بناء قائمتك أو صفحتك بيدك، خطوة بخطوة ومعنا مباشرة.</p>
-        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-num">99</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span><span class="fp-unit" data-i18n="fp_per_session">للجلسة</span></span>
+        <span class="fp-price"><span class="fp-from" data-i18n="fp_from">يبدأ من</span><span class="fp-amount"><span class="fp-num">99</span><span class="fp-unit" data-i18n="fp_unit">ر.س</span></span><span class="fp-unit" data-i18n="fp_per_session">للجلسة</span></span>
       </a></li>
     </ul>
     <div class="price-grid">
@@ -3209,8 +3338,8 @@ html{scrollbar-width:thin;scrollbar-color:#8a6a52 #241812}
       </article>
     </div>
     <div class="price-cta reveal">
-      <a class="btn btn-solid" href="#contact"><span data-i18n="price_cta">ابدأ بسعرك الثابت</span><span class="arr" aria-hidden="true">↓</span></a>
-      <p class="price-note" data-i18n="price_note">أسعار ثابتة، اليوم وغداً. أرسل فكرتك كاملة، وكلما اكتملت كان الرقم أدقّ والموعد أصدق.</p>
+      <a class="btn btn-solid" href="#contact"><span data-i18n="price_cta">ابدأ بسعر البداية الثابت</span><span class="arr" aria-hidden="true">↓</span></a>
+      <p class="price-note" data-i18n="price_note">أسعار بداية ثابتة، اليوم وغداً. أرسل فكرتك كاملة، وكلما اكتملت كان الرقم أدقّ والموعد أصدق.</p>
     </div>
   </div>
 </section>
@@ -3328,7 +3457,7 @@ html{scrollbar-width:thin;scrollbar-color:#8a6a52 #241812}
       </div>
     </div>
     <div class="foot-bottom">
-      <span>© <span id="year"></span> <span data-i18n="official_name">متجر MOAF للخدمات الإلكترونية</span></span>
+      <span><bdi class="foot-copy">©&nbsp;<span id="year"></span></bdi>&nbsp;<span data-i18n="official_name">متجر MOAF للخدمات الإلكترونية</span></span>
       <span data-i18n="foot_meta">المملكة العربية السعودية · عمل عن بُعد · يومياً</span>
     </div>
   </div>
@@ -3405,13 +3534,44 @@ var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var finePointer = window.matchMedia("(pointer: fine)").matches;
 /* Lenis smooth scroll: desktop pointer only — touch keeps native
    iPhone momentum. Driven by the page's single rAF clock below. */
-var lenis = null;
+var lenis = null, lenisOnGsap = false;
 if(finePointer && !reduced && window.Lenis){
-  lenis = new window.Lenis({ lerp:.09, smoothWheel:true });
+  /* desktop wheel only: touch keeps native momentum, no smooth-touch */
+  lenis = new window.Lenis({ lerp:.09, smoothWheel:true, smoothTouch:false });
   document.documentElement.classList.add("lenis-on");
+  if(window.gsap && window.gsap.ticker){
+    lenisOnGsap = true;
+    window.gsap.ticker.add(function(t){ lenis.raf(t * 1000); });
+    window.gsap.ticker.lagSmoothing(0);
+  }
 }
+/* One clock for the whole page. It runs only while something is
+   actually moving (Lenis, passage spring/sway, hero, cursor, turn
+   card, or a queued one-frame job) and rests offscreen, when the
+   tab is hidden, and when everything has settled. Every other
+   script queues its per-frame work here instead of opening its
+   own rAF loop. */
+var clockRunning = false, clockId = 0, frameJobs = [];
+function wakeClock(){
+  if(clockRunning || document.hidden) return;
+  clockRunning = true;
+  clockId = requestAnimationFrame(frame);
+}
+function queueFrame(cb){ frameJobs.push(cb); wakeClock(); }
+window.moafOnFrame = queueFrame;
+window.moafWake = wakeClock;
+document.addEventListener("visibilitychange", function(){
+  document.documentElement.classList.toggle("tab-hidden", document.hidden);
+  if(document.hidden){
+    if(clockId) cancelAnimationFrame(clockId);
+    clockRunning = false; clockId = 0;
+  } else wakeClock();
+});
+window.addEventListener("wheel", wakeClock, {passive:true});
+window.addEventListener("touchstart", wakeClock, {passive:true});
 function scrollToEl(el, block){
   if(!el) return;
+  wakeClock();
   if(lenis){ lenis.scrollTo(el, {offset:-88, duration:.9}); }
   else el.scrollIntoView({behavior: reduced ? "auto" : "smooth", block: block || "start"});
 }
@@ -3475,8 +3635,8 @@ ar:{
   proc_cta:"ابدأ من فكرتك أنت",detail_crumb:"أبواب المتجر الخمسة",turn_hint:"اسحب البطاقة، فهي تحب اللمس",prev:"السابق",next:"التالي",
   trust_a:"تتحدث مع من يبني، مباشرة",trust_b:"لغتان تُكتبان أصلاً، لا تُترجمان",trust_c:"متاحون كل يوم، والردّ قريب",trust_d:"لا قالب جاهز يلبس مشروعك",
   why_quote:"زائرك يقرر في ثوانٍ.<br>نجعلها <em>ثوانيك أنت.</em>",
-  price_kicker:"04 · الأسعار الثابتة",price_h:"أسعار ثابتة،<br>واضحة <em>من أول يوم.</em>",
-  price_lead:"أسعارنا ثابتة: الرقم الذي تراه اليوم هو الرقم نفسه غداً، لا يرتفع بعد عدد من المشاريع ولا يتغيّر بحسب توقيتك. كل رقم هنا بداية واضحة لا فخّاً صغيراً — ورقمك النهائي يُبنى على مشروعك ويُثبَّت أمامك قبل أن يبدأ أي عمل.",
+  price_kicker:"04 · أسعار بداية ثابتة",price_h:"أسعار بداية ثابتة،<br>واضحة <em>من أول يوم.</em>",
+  price_lead:"أسعار بداية ثابتة: الرقم الذي تراه اليوم هو الرقم نفسه غداً، لا يرتفع بعد عدد من المشاريع ولا يتغيّر بحسب توقيتك. كل رقم هنا بداية واضحة لا فخّاً صغيراً — ورقمك النهائي يُبنى على مشروعك ويُثبَّت أمامك قبل أن يبدأ أي عمل.",
   fp_from:"يبدأ من",fp_unit:"ر.س",fp_per_month:"شهرياً",fp_per_session:"للجلسة",fp_star_badge:"نجمة البداية",
   fp1_t:"ملف خرائط جوجل",fp1_d:"إنشاء ملف نشاطك أو تحديثه: موقع دقيق، وساعات صحيحة، وطريق قصير إليك.",
   fp2_t:"منيو رقمي على الهوية",fp2_d:"قائمة تُفتح بلمسة أو رمز QR، بألوانك وخطوطك، وتُحدَّث في دقائق.",
@@ -3489,8 +3649,8 @@ ar:{
   price1_t:"ومتى يتجاوز رقمك سعر البداية؟",price1_d:"حين يكبر ما تطلبه عن الأساس: صفحات أو أصناف أكثر، ولغة ثانية، وحركة وتفاعل أوسع. كل عنصر له وزنه، وستعرف وزن كل عنصر قبل أن توافق — لا مفاجآت بعد البدء.",
   price2_t:"ومتى تستلم مشروعك؟",price2_d:"المدة تُولد مع السعر من الفكرة نفسها. ما إن تصلنا فكرتك كاملة ونتحدث، نضع لك موعداً واضحاً قبل البدء، ونمشي عليه خطوة بخطوة حتى العرض عليك.",
   price3_t:"وكيف تدفع؟",price3_d:"نتفق على طريقة الدفع والدفعة الأولى بعد التواصل، بما يناسب طبيعة مشروعك. القاعدة واحدة لا تتغير: لا تنفيذ قبل أن تكون الصورة كاملة أمامك، رقماً وموعداً وخطوات.",
-  price_cta:"ابدأ بسعرك الثابت",price_note:"أسعار ثابتة، اليوم وغداً. أرسل فكرتك كاملة، وكلما اكتملت كان الرقم أدقّ والموعد أصدق.",
-  who_label:"لمن صُنعت؟",meta_line:"أسعار ثابتة تبدأ من 99 ر.س، ورقمك النهائي ومدتك يُثبَّتان قبل أن يبدأ أي عمل.",request_svc:"ابدأ بهذه الخدمة",
+  price_cta:"ابدأ بسعر البداية الثابت",price_note:"أسعار بداية ثابتة، اليوم وغداً. أرسل فكرتك كاملة، وكلما اكتملت كان الرقم أدقّ والموعد أصدق.",
+  who_label:"لمن صُنعت؟",meta_line:"أسعار بداية ثابتة تبدأ من 99 ر.س، ورقمك النهائي ومدتك يُثبَّتان قبل أن يبدأ أي عمل.",request_svc:"ابدأ بهذه الخدمة",
   brief_reply:"كيف نردّ عليك؟",brief_contact:"رقمك أو بريدك للردّ",brief_contact_ph:"مثال: 05xxxxxxxx أو name@mail.com",
   brief_timing:"متى تتمنى أن تراه منشوراً؟",
   reply_opts:["واتساب","بريد إلكتروني","مكالمة"],timing_opts:["بأسرع ما يمكن","خلال شهر","ما زلت أستكشف"],
@@ -3546,8 +3706,8 @@ en:{
   proc_cta:"Start from your idea",detail_crumb:"The store's five doors",turn_hint:"Drag the card — it likes being touched",prev:"Prev",next:"Next",
   trust_a:"You speak with the builder, directly",trust_b:"Two languages written natively, never translated",trust_c:"Open every day, and the reply is prompt",trust_d:"No ready-made template wearing your project",
   why_quote:"Visitors decide in seconds.<br>We make them <em>yours.</em>",
-  price_kicker:"04 · Fixed prices",price_h:"Fixed prices,<br>clear <em>from day one.</em>",
-  price_lead:"Our prices are fixed: the number you see today is the same number tomorrow — it does not rise after a few projects or change with your timing. Every number here is a clear starting point, never a small-print trap — your final figure is built on your project and fixed in front of you before any work begins.",
+  price_kicker:"04 · Fixed starting prices",price_h:"Fixed starting prices,<br>clear <em>from day one.</em>",
+  price_lead:"Fixed starting prices: the number you see today is the same number tomorrow — it does not rise after a few projects or change with your timing. Every number here is a clear starting point, never a small-print trap — your final figure is built on your project and fixed in front of you before any work begins.",
   fp_from:"from",fp_unit:"SAR",fp_per_month:"per month",fp_per_session:"per session",fp_star_badge:"The star of the start",
   fp1_t:"Google Maps profile",fp1_d:"Creating or updating your business profile: an exact location, correct hours, and a short road to you.",
   fp2_t:"Branded digital menu",fp2_d:"A menu that opens with a touch or a QR code, in your colours and type, updated in minutes.",
@@ -3560,8 +3720,8 @@ en:{
   price1_t:"When does your number pass the starting price?",price1_d:"When what you ask for grows beyond the base: more pages or items, a second language, wider motion and interaction. Every element has its weight, and you will know each weight before you agree — no surprises after we start.",
   price2_t:"And when do you receive it?",price2_d:"The timeline is born with the price, from the same idea. Once your complete idea reaches us and we talk, we set a clear date before starting and walk it step by step to presentation.",
   price3_t:"And how do you pay?",price3_d:"We agree the payment method and first payment after we talk, in a way that suits your project. One rule never changes: no work before the full picture is in front of you — number, date and steps.",
-  price_cta:"Start at your fixed price",price_note:"Fixed prices, today and tomorrow. Send the complete idea — the more complete it is, the more precise the number and the truer the date.",
-  who_label:"Who was it made for?",meta_line:"Fixed prices start at 99 SAR; your final number and timeline are fixed before any work begins.",request_svc:"Start with this service",
+  price_cta:"Start at your fixed starting price",price_note:"Fixed starting prices, today and tomorrow. Send the complete idea — the more complete it is, the more precise the number and the truer the date.",
+  who_label:"Who was it made for?",meta_line:"Fixed starting prices from 99 SAR; your final number and timeline are fixed before any work begins.",request_svc:"Start with this service",
   brief_reply:"How shall we reply?",brief_contact:"Your number or email for the reply",brief_contact_ph:"e.g. 05xxxxxxxx or name@mail.com",
   brief_timing:"When do you hope to see it published?",
   reply_opts:["WhatsApp","Email","Call"],timing_opts:["As fast as possible","Within a month","Still exploring"],
@@ -3598,7 +3758,7 @@ var SERVICES = {
     "صفحة واحدة أو موقع كامل",
     "عربي وإنجليزي أصيلان"
    ],
-   "meta": "سعر ثابت يبدأ من 690 ر.س لصفحة واحدة، و1,490 ر.س لموقع حتى خمس صفحات — ورقمك النهائي وموعد النشر يُثبَّتان بعد محادثة قصيرة."
+   "meta": "سعر بداية ثابت يبدأ من 690 ر.س لصفحة واحدة، و1,490 ر.س لموقع حتى خمس صفحات — ورقمك النهائي وموعد النشر يُثبَّتان بعد محادثة قصيرة."
   },
   {
    "t": "حضور مشروعك على Google Maps",
@@ -3611,7 +3771,7 @@ var SERVICES = {
     "ساعات عمل وبيانات صحيحة",
     "طريق قصير من البحث إليك"
    ],
-   "meta": "سعر ثابت يبدأ من 99 ر.س لإعداد ملفك، وموعد ظهوره يُتفق عليه بعد أن نرى مشروعك."
+   "meta": "سعر بداية ثابت يبدأ من 99 ر.س لإعداد ملفك، وموعد ظهوره يُتفق عليه بعد أن نرى مشروعك."
   },
   {
    "t": "قوائم رقمية تُفتح بلمسة",
@@ -3624,7 +3784,7 @@ var SERVICES = {
     "تحديث في دقائق، بلا طباعة",
     "أصناف وأسعار واضحة"
    ],
-   "meta": "سعر ثابت يبدأ من 299 ر.س لقائمة على هويتك، ورقمك النهائي بحسب أصنافها ولغاتها ويُحدَّد قبل أن نبدأ."
+   "meta": "سعر بداية ثابت يبدأ من 299 ر.س لقائمة على هويتك، ورقمك النهائي بحسب أصنافها ولغاتها ويُحدَّد قبل أن نبدأ."
   },
   {
    "t": "تجارب متاجر إلكترونية",
@@ -3637,7 +3797,7 @@ var SERVICES = {
     "خطوات شراء قصيرة وواضحة",
     "تصميم يشبه علامتك"
    ],
-   "meta": "سعر ثابت يبدأ من 990 ر.س لتجهيز متجرك على سلة أو زد، ورقمك النهائي بحسب منتجاتك وطريقة بيعك ويُعرف قبل أي التزام."
+   "meta": "سعر بداية ثابت يبدأ من 990 ر.س لتجهيز متجرك على سلة أو زد، ورقمك النهائي بحسب منتجاتك وطريقة بيعك ويُعرف قبل أي التزام."
   },
   {
    "t": "تجارب رقمية مخصصة",
@@ -3665,7 +3825,7 @@ var SERVICES = {
     "One page or a full website",
     "Arabic & English, both native"
    ],
-   "meta": "Fixed prices start at 690 SAR for one page and 1,490 SAR for a site of up to five pages — your final number and launch date are fixed after a short conversation."
+   "meta": "Fixed starting price from 690 SAR for one page and 1,490 SAR for a site of up to five pages — your final number and launch date are fixed after a short conversation."
   },
   {
    "t": "Your Business on Google Maps",
@@ -3678,7 +3838,7 @@ var SERVICES = {
     "Correct hours and details",
     "A short road from search to you"
    ],
-   "meta": "Fixed price starts at 99 SAR to set up your profile; its timing is agreed once we see your business."
+   "meta": "Fixed starting price from 99 SAR to set up your profile; its timing is agreed once we see your business."
   },
   {
    "t": "Digital Menus That Open With a Touch",
@@ -3691,7 +3851,7 @@ var SERVICES = {
     "Updates in minutes, no printing",
     "Clear items and prices"
    ],
-   "meta": "Fixed price starts at 299 SAR for a menu in your identity; your final number follows its items and languages, set before we begin."
+   "meta": "Fixed starting price from 299 SAR for a menu in your identity; your final number follows its items and languages, set before we begin."
   },
   {
    "t": "E-commerce Experiences",
@@ -3704,7 +3864,7 @@ var SERVICES = {
     "Short, clear buying steps",
     "A design that resembles your brand"
    ],
-   "meta": "Fixed price starts at 990 SAR to set up your Salla or Zid store; your final number follows your products and how you sell, known before any commitment."
+   "meta": "Fixed starting price from 990 SAR to set up your Salla or Zid store; your final number follows your products and how you sell, known before any commitment."
   },
   {
    "t": "Custom Digital Experiences",
@@ -3813,7 +3973,7 @@ var FAQ = {
  "ar": [
   {
    "q": "كم سيكلّفني المشروع؟",
-   "a": "أسعارنا ثابتة: ملف خرائط جوجل يبدأ من 99 ر.س، والمنيو الرقمي من 299، والصفحة التفاعلية من 690، وباقة المقهى والمطعم كاملة من 990. رقمك النهائي يخرج من فكرتك — حجم الخدمة وعدد الصفحات أو الأصناف ولغة واحدة أم لغتين — ويُثبَّت أمامك قبل أن يبدأ أي عمل."
+   "a": "أسعار بداية ثابتة: ملف خرائط جوجل يبدأ من 99 ر.س، والمنيو الرقمي من 299، والصفحة التفاعلية من 690، وباقة المقهى والمطعم كاملة من 990. رقمك النهائي يخرج من فكرتك — حجم الخدمة وعدد الصفحات أو الأصناف ولغة واحدة أم لغتين — ويُثبَّت أمامك قبل أن يبدأ أي عمل."
   },
   {
    "q": "ومتى أستلم مشروعي؟",
@@ -3843,7 +4003,7 @@ var FAQ = {
  "en": [
   {
    "q": "How much will my project cost?",
-   "a": "Our prices are fixed: a Google Maps profile starts at 99 SAR, a digital menu at 299, an interactive page at 690, and the full café & restaurant bundle at 990. Your final number comes from your idea — the size of the service, pages or items, one language or two — and is fixed in front of you before any work begins."
+   "a": "Fixed starting prices: a Google Maps profile starts at 99 SAR, a digital menu at 299, an interactive page at 690, and the full café & restaurant bundle at 990. Your final number comes from your idea — the size of the service, pages or items, one language or two — and is fixed in front of you before any work begins."
   },
   {
    "q": "And when do I receive my project?",
@@ -3950,9 +4110,10 @@ var dragging = false, interacted = false, passageVisible = false;
 var dragStartX = 0, dragStartPos = 0, dragMoved = 0, dragLastPos = 0, dragLastT = 0;
 var ghostShown = -1;
 function dirSign(){ return lang === "ar" ? -1 : 1; }
+var passageW = 0;
 function passageSpacing(){
-  var w = passageBox.clientWidth || 900;
-  return clamp(w * .34, 205, 385);
+  if(!passageW) passageW = passageBox.clientWidth || 900;
+  return clamp(passageW * .34, 205, 385);
 }
 function setTarget(i, opts){
   opts = opts || {};
@@ -3971,7 +4132,9 @@ function setTarget(i, opts){
     b.classList.toggle("done", j < i);
     if(j === i) b.setAttribute("aria-current","true"); else b.removeAttribute("aria-current");
   });
-  document.getElementById("passageCount").textContent = pad(i+1) + " / " + pad(n);
+  var countTxt = pad(i+1) + " / " + pad(n);
+  var countEl = document.getElementById("passageCount");
+  if(countEl.textContent !== countTxt) countEl.textContent = countTxt;
   if((changed || opts.announce) && !opts.silent){
     var svc = SERVICES[lang][i];
     document.getElementById("passageLive").textContent = svc.t + " — " + svc.d;
@@ -3981,6 +4144,7 @@ function setTarget(i, opts){
 function goTo(i, opts){
   opts = opts || {};
   setTarget(i, opts);
+  wakeClock();
   if(reduced){ pos = targetIdx; vel = 0; renderPassage(0); }
   if(opts.focus && slabEls[targetIdx]) slabEls[targetIdx].hit.focus({preventScroll:true});
 }
@@ -4006,10 +4170,14 @@ function renderPassage(sway){
     var sc = 1 - Math.min(abs, 2) * .045;
     slab.el.style.transform =
       "translate3d(" + x.toFixed(1) + "px,0," + z.toFixed(1) + "px) rotateY(" + ry.toFixed(2) + "deg) scale(" + sc.toFixed(3) + ")";
-    slab.el.style.opacity = (1 - Math.min(abs, 2.4) * .30).toFixed(3);
-    slab.el.style.zIndex = String(100 - Math.round(abs * 10));
-    slab.more.style.opacity = clamp(1 - abs * 1.7, 0, 1).toFixed(3);
-    slab.teaser.style.opacity = clamp(abs * 1.4, 0, 1).toFixed(3);
+    var op = (1 - Math.min(abs, 2.4) * .30).toFixed(3);
+    if(slab._op !== op){ slab._op = op; slab.el.style.opacity = op; }
+    var zi = String(100 - Math.round(abs * 10));
+    if(slab._zi !== zi){ slab._zi = zi; slab.el.style.zIndex = zi; }
+    var mo = clamp(1 - abs * 1.7, 0, 1).toFixed(3);
+    if(slab._mo !== mo){ slab._mo = mo; slab.more.style.opacity = mo; }
+    var te = clamp(abs * 1.4, 0, 1).toFixed(3);
+    if(slab._te !== te){ slab._te = te; slab.teaser.style.opacity = te; }
   });
   var near = clamp(Math.round(view), 0, SERVICES[lang].length - 1);
   if(near !== ghostShown){
@@ -4017,14 +4185,17 @@ function renderPassage(sway){
     passageGhost.textContent = pad(near + 1);
   }
   var glow = 1 + Math.min(Math.abs(vel) * .05, .28);
-  passageGlow.style.transform = "translateX(-50%) scaleX(" + glow.toFixed(3) + ")";
-  passageGlow.style.opacity = (0.82 + Math.min(Math.abs(vel) * .05, .18)).toFixed(3);
+  var glowT = "translateX(-50%) scaleX(" + glow.toFixed(3) + ")";
+  if(renderPassage._g !== glowT){ renderPassage._g = glowT; passageGlow.style.transform = glowT; }
+  var glowO = (0.82 + Math.min(Math.abs(vel) * .05, .18)).toFixed(3);
+  if(renderPassage._go !== glowO){ renderPassage._go = glowO; passageGlow.style.opacity = glowO; }
 }
 function passageTick(now, dt){
-  if(!slabEls.length) return;
-  if(dragging){ renderPassage(0); return; }
+  if(!slabEls.length) return false;
+  if(dragging){ renderPassage(0); return true; }
   var diff = targetIdx - pos;
   var moving = Math.abs(diff) > .0006 || Math.abs(vel) > .002;
+  passageBox.classList.toggle("is-moving", moving);
   if(moving){
     if(reduced){ pos = targetIdx; vel = 0; }
     else{
@@ -4035,12 +4206,16 @@ function passageTick(now, dt){
       if(Math.abs(targetIdx - pos) < .0006 && Math.abs(vel) < .01){ pos = targetIdx; vel = 0; }
     }
     renderPassage(0);
+    return true;
   } else if(passageVisible && !interacted && !reduced){
     /* idle invitation: a gentle sway until first touch */
     renderPassage(Math.sin(now / 1150) * .05);
+    return true;
   }
+  return false;
 }
 function renderServices(){
+  passageW = 0;
   passageWorld.innerHTML = "";
   passageSegs.innerHTML = "";
   slabEls = [];
@@ -4101,6 +4276,7 @@ function renderServices(){
   });
   pos = targetIdx; vel = 0; ghostShown = -1;
   setTarget(activeIdx, {silent:true});
+  document.getElementById("passageLive").textContent = "";
   renderPassage(0);
 }
 
@@ -4285,7 +4461,7 @@ function applyLang(next){
   document.querySelectorAll("[data-i18n-ph]").forEach(function(el){
     var k = el.getAttribute("data-i18n-ph"); if(I18N[lang][k]) el.placeholder = I18N[lang][k];
   });
-  document.title = lang === "ar" ? "متجر MOAF للخدمات الإلكترونية | MOAF Labs For E Services" : "MOAF Labs For E Services | متجر MOAF للخدمات الإلكترونية";
+  document.title = lang === "ar" ? "متجر MOAF للخدمات الإلكترونية | MOAF Labs For E Services" : "MOAF Labs For E Services";
   var md = document.querySelector('meta[name="description"]');
   if(md) md.setAttribute("content", lang === "ar"
     ? "متجر MOAF للخدمات الإلكترونية: مواقع تفاعلية تُبنى من فكرتك، قوائم رقمية تُفتح بلمسة، متاجر إلكترونية تقرّب الشراء، وحضور واضح على Google Maps — بالعربية والإنجليزية."
@@ -4296,8 +4472,14 @@ function applyLang(next){
   document.querySelectorAll("[data-wa-greet]").forEach(function(a){
     a.href = "https://wa.me/966546608697?text=" + encodeURIComponent(waGreet);
   });
+  var trustStrip = document.querySelector(".trust-strip");
+  if(trustStrip) trustStrip.setAttribute("aria-label", lang === "ar" ? "لماذا تثق بنا" : "Why trust us");
+  var legalClose = document.getElementById("legalClose");
+  if(legalClose) legalClose.setAttribute("aria-label", lang === "ar" ? "إغلاق" : "Close");
   renderServices(); renderOther(); renderProcess(); renderFaq(); renderMarquee(); renderChips(); renderBriefChoices(); updateBrief();
-  if(detailOpen) fillDetail(detailIdx);
+  fillDetail(detailIdx);
+  if(typeof measureScroll === "function"){ measureScroll(); onScroll(); }
+  wakeClock();
 }
 /* cinematic language veil: a cream curtain and a brown curtain
    sweep in from opposite sides, meet on a thin red seam under a
@@ -4313,7 +4495,7 @@ function switchLanguage(next){
   document.getElementById("veilLetter").className = "veil-letter" + (next === "ar" ? " is-ar" : "");
   document.getElementById("veilSub").textContent = next === "ar" ? "أبعد من المألوف" : "Beyond the ordinary";
   veil.className = "on " + (next === "ar" ? "to-ar" : "to-en");
-  requestAnimationFrame(function(){ requestAnimationFrame(function(){
+  queueFrame(function(){ queueFrame(function(){
     veil.classList.add("closing");
   });});
   setTimeout(function(){
@@ -4373,11 +4555,11 @@ var layers = Array.prototype.slice.call(document.querySelectorAll("[data-depth]"
 var px = 0, py = 0, tx = 0, ty = 0;
 if(finePointer && !reduced){
   hero.addEventListener("pointermove", function(e){
-    var r = hero.getBoundingClientRect();
-    tx = (e.clientX - r.left) / r.width - .5;
-    ty = (e.clientY - r.top) / r.height - .5;
-  });
-  hero.addEventListener("pointerleave", function(){ tx = 0; ty = 0; });
+    tx = e.clientX / window.innerWidth - .5;
+    ty = e.clientY / window.innerHeight - .5;
+    wakeClock();
+  }, {passive:true});
+  hero.addEventListener("pointerleave", function(){ tx = 0; ty = 0; wakeClock(); }, {passive:true});
   letters.forEach(function(l){
     l.addEventListener("pointerenter", function(){ l.dataset.hot = "1"; });
     l.addEventListener("pointerleave", function(){ l.dataset.hot = ""; });
@@ -4387,9 +4569,11 @@ if(finePointer && !reduced){
 /* dust particles */
 var dust = document.getElementById("dust"), dctx = dust.getContext("2d"), motes = [];
 function sizeDust(){
-  dust.width = hero.clientWidth; dust.height = hero.clientHeight;
+  var w = hero.clientWidth, h = hero.clientHeight;
+  if(dust.width === w && dust.height === h && motes.length) return;
+  dust.width = w; dust.height = h;
   motes = [];
-  var n = Math.min(70, Math.floor(dust.width / 16));
+  var n = Math.min(52, Math.floor(dust.width / 20));
   for(var i=0;i<n;i++){
     motes.push({x:Math.random()*dust.width, y:Math.random()*dust.height,
       r:.8+Math.random()*2.1, s:.12+Math.random()*.4, ph:Math.random()*Math.PI*2,
@@ -4426,7 +4610,8 @@ passageBox.addEventListener("pointerdown", function(e){
   dragLastPos = pos; dragLastT = performance.now(); vel = 0;
   passageBox.classList.add("dragging");
   try{ passageBox.setPointerCapture(e.pointerId); }catch(err){}
-});
+  wakeClock();
+}, {passive:true});
 passageBox.addEventListener("pointermove", function(e){
   if(!dragging) return;
   var dx = e.clientX - dragStartX;
@@ -4440,7 +4625,8 @@ passageBox.addEventListener("pointermove", function(e){
   dragLastPos = raw; dragLastT = now;
   var near = clamp(Math.round(pos), 0, max);
   if(near !== targetIdx) setTarget(near);
-});
+  wakeClock();
+}, {passive:true});
 function endDrag(e, cancelled){
   if(!dragging) return;
   dragging = false;
@@ -4459,8 +4645,8 @@ function endDrag(e, cancelled){
   var projected = cancelled ? pos : pos + vel * .24;
   goTo(clamp(Math.round(projected), 0, SERVICES[lang].length - 1), {vibrate:true, announce:true});
 }
-passageBox.addEventListener("pointerup", function(e){ endDrag(e, false); });
-passageBox.addEventListener("pointercancel", function(e){ endDrag(e, true); });
+passageBox.addEventListener("pointerup", function(e){ endDrag(e, false); wakeClock(); }, {passive:true});
+passageBox.addEventListener("pointercancel", function(e){ endDrag(e, true); wakeClock(); }, {passive:true});
 /* trackpad horizontal swipe walks the passage; vertical scroll untouched */
 var wheelSnap = null;
 passageBox.addEventListener("wheel", function(e){
@@ -4482,9 +4668,12 @@ var heroVisible = true;
 if("IntersectionObserver" in window){
   new IntersectionObserver(function(entries){
     passageVisible = entries[0].isIntersecting;
-    if(passageVisible) passageBox.classList.add("in");
+    if(passageVisible){ passageBox.classList.add("in"); wakeClock(); }
   }, {rootMargin:"0px 0px 18% 0px"}).observe(passageBox);
-  new IntersectionObserver(function(en){ heroVisible = en[0].isIntersecting; }).observe(hero);
+  new IntersectionObserver(function(en){
+    heroVisible = en[0].isIntersecting;
+    if(heroVisible) wakeClock();
+  }).observe(hero);
 } else {
   passageBox.classList.add("in"); passageVisible = true;
 }
@@ -4518,6 +4707,7 @@ function openDetail(i){
   document.body.style.overflow = "hidden";
   if(lenis) lenis.stop();
   goTo(i);
+  wakeClock();
   setTimeout(function(){ document.getElementById("detailClose").focus(); }, reduced ? 30 : 300);
 }
 function closeDetail(){
@@ -4565,39 +4755,72 @@ var turnY = 0, turnTarget = 0, turning = false, turnStartX = 0, turnStartY = 0;
 turnCard.addEventListener("pointerdown", function(e){
   turning = true; turnStartX = e.clientX; turnStartY = turnTarget;
   turnCard.setPointerCapture(e.pointerId);
-});
+  wakeClock();
+}, {passive:true});
 turnCard.addEventListener("pointermove", function(e){
   if(!turning) return;
   turnTarget = clamp(turnStartY + (e.clientX - turnStartX) * .45, -52, 52);
-});
-function endTurn(){ turning = false; turnTarget = 0; }
-turnCard.addEventListener("pointerup", endTurn);
-turnCard.addEventListener("pointercancel", endTurn);
+  wakeClock();
+}, {passive:true});
+function endTurn(){ turning = false; turnTarget = 0; wakeClock(); }
+turnCard.addEventListener("pointerup", endTurn, {passive:true});
+turnCard.addEventListener("pointercancel", endTurn, {passive:true});
 
-/* ================= scroll effects ================= */
+/* ================= scroll effects =================
+   Geometry is measured once (init / resize / language / fonts),
+   never during scroll: onScroll reads only scrollY and writes
+   only what changed, so scrolling cannot thrash layout. */
 var stepsBox = document.getElementById("steps");
 var fillLine = document.getElementById("fillLine");
 var stepEls = [];
+var scrollGeo = null, scrollState = {};
+function docTop(el){
+  var y = 0;
+  while(el){ y += el.offsetTop || 0; el = el.offsetParent; }
+  return y;
+}
+function measureScroll(){
+  scrollGeo = {
+    max: Math.max(document.documentElement.scrollHeight - window.innerHeight, 0),
+    vh: window.innerHeight,
+    stepsTop: stepsBox ? docTop(stepsBox) : 0,
+    stepsH: stepsBox ? Math.max(stepsBox.offsetHeight, 1) : 1,
+    stepTops: stepEls.map(function(el){ return docTop(el); })
+  };
+  scrollState = {};
+}
 function onScroll(){
-  var y = window.scrollY;
-  nav.classList.toggle("scrolled", y > 40);
-  var max = document.documentElement.scrollHeight - window.innerHeight;
-  progress.style.transform = "scaleX(" + (max > 0 ? clamp(y / max, 0, 1) : 0) + ")";
-  var r = stepsBox.getBoundingClientRect();
-  var total = stepsBox.offsetHeight;
-  var done = clamp((window.innerHeight * .62 - r.top) / total, 0, 1);
-  fillLine.style.transform = "scaleY(" + done + ")";
-  stepEls.forEach(function(s){
-    var sr = s.getBoundingClientRect();
-    s.classList.toggle("lit", sr.top < window.innerHeight * .62);
+  if(!scrollGeo) measureScroll();
+  var y = window.scrollY, g = scrollGeo;
+  var scrolled = y > 40;
+  if(scrollState.scrolled !== scrolled){
+    scrollState.scrolled = scrolled;
+    nav.classList.toggle("scrolled", scrolled);
+  }
+  var p = g.max > 0 ? clamp(y / g.max, 0, 1) : 0;
+  if(Math.abs((scrollState.p || 0) - p) > .0004 || scrollState.p === undefined){
+    scrollState.p = p;
+    progress.style.transform = "scaleX(" + p.toFixed(4) + ")";
+  }
+  var line = y + g.vh * .62;
+  var done = clamp((line - g.stepsTop) / g.stepsH, 0, 1);
+  if(Math.abs((scrollState.done || 0) - done) > .0004 || scrollState.done === undefined){
+    scrollState.done = done;
+    fillLine.style.transform = "scaleY(" + done.toFixed(4) + ")";
+  }
+  stepEls.forEach(function(el,i){
+    var lit = g.stepTops[i] < line;
+    if(el._lit !== lit){ el._lit = lit; el.classList.toggle("lit", lit); }
   });
 }
 var scrollQueued = false;
 window.addEventListener("scroll", function(){
+  wakeClock();
   if(scrollQueued) return; scrollQueued = true;
-  requestAnimationFrame(function(){ scrollQueued = false; onScroll(); });
+  queueFrame(function(){ scrollQueued = false; onScroll(); });
 }, {passive:true});
 document.getElementById("toTop").addEventListener("click", function(){
+  wakeClock();
   if(lenis) lenis.scrollTo(0, {duration:1.2});
   else window.scrollTo({top:0, behavior: reduced ? "auto" : "smooth"});
 });
@@ -4605,68 +4828,88 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 /* ================= custom cursor ================= */
 var cursor = document.getElementById("cursor");
-var cx = -100, cy = -100, ccx = -100, ccy = -100;
+var cx = -100, cy = -100, ccx = -100, ccy = -100, cursorTarget = null, cursorSeen = null;
 if(finePointer && !reduced){
   window.addEventListener("pointermove", function(e){
-    cx = e.clientX; cy = e.clientY; cursor.style.opacity = "1";
-    var hot = e.target.closest && e.target.closest("a,button,.slab-hit,.turn-card,input,textarea");
-    cursor.classList.toggle("grow", !!hot);
-  });
-  document.addEventListener("pointerleave", function(){ cursor.style.opacity = "0"; });
+    cx = e.clientX; cy = e.clientY; cursorTarget = e.target;
+    if(cursor.style.opacity !== "1") cursor.style.opacity = "1";
+    wakeClock();
+  }, {passive:true});
+  document.addEventListener("pointerleave", function(){ cursor.style.opacity = "0"; }, {passive:true});
 }
 
-/* ================= main loop ================= */
+/* ================= main loop: the one clock ================= */
 var startT = performance.now();
+var layerDepth = layers.map(function(el){ return parseFloat(el.dataset.depth) || 10; });
 function frame(now){
+  clockRunning = false; clockId = 0;
+  if(document.hidden) return;
   var time = (now - startT) / 1000;
-  var dtF = clamp((now - (frame._last || now)) / 16.7, .25, 3);
-  frame._last = now;
+  var needsNext = false;
 
-  /* hero parallax + letters */
+  /* queued one-frame jobs from every script, batched here */
+  if(frameJobs.length){
+    var jobs = frameJobs; frameJobs = [];
+    jobs.forEach(function(cb){ cb(now); });
+    if(frameJobs.length) needsNext = true;
+  }
+
+  /* hero parallax + letters + dust: only while the hero is seen */
   px += (tx - px) * .055; py += (ty - py) * .055;
   if(!reduced && heroVisible){
-    layers.forEach(function(el){
-      var d = parseFloat(el.dataset.depth) || 10;
-      el.style.transform = "translate(" + (-px*d) + "px," + (-py*d*.7) + "px)";
+    needsNext = true;
+    layers.forEach(function(el,i){
+      var d = layerDepth[i];
+      el.style.transform = "translate(" + (-px*d).toFixed(2) + "px," + (-py*d*.7).toFixed(2) + "px)";
     });
     letters.forEach(function(l,i){
       var bob = Math.sin(time*1.15 + i*1.05) * 7;
       var lean = px * (10 + i*5);
       var hot = l.dataset.hot ? -16 : 0;
       var scale = l.dataset.hot ? 1.045 : 1;
-      l.style.transform = "translateY(" + (bob + hot + py*14) + "px) rotate(" + (lean*.14) + "deg) scale(" + scale + ")";
+      l.style.transform = "translateY(" + (bob + hot + py*14).toFixed(2) + "px) rotate(" + (lean*.14).toFixed(3) + "deg) scale(" + scale + ")";
     });
-    /* dust */
-    if(heroVisible){
-      dctx.clearRect(0,0,dust.width,dust.height);
-      motes.forEach(function(m){
-        m.y -= m.s; m.x += Math.sin(time*.7 + m.ph) * .22;
-        if(m.y < -6){ m.y = dust.height + 6; m.x = Math.random()*dust.width; }
-        dctx.beginPath();
-        dctx.arc(m.x, m.y, m.r, 0, Math.PI*2);
-        dctx.fillStyle = m.red ? "rgba(194,58,76,.38)" : "rgba(242,233,220,.4)";
-        dctx.fill();
-      });
-    }
+    dctx.clearRect(0,0,dust.width,dust.height);
+    motes.forEach(function(m){
+      m.y -= m.s; m.x += Math.sin(time*.7 + m.ph) * .22;
+      if(m.y < -6){ m.y = dust.height + 6; m.x = Math.random()*dust.width; }
+      dctx.beginPath();
+      dctx.arc(m.x, m.y, m.r, 0, Math.PI*2);
+      dctx.fillStyle = m.red ? "rgba(194,58,76,.38)" : "rgba(242,233,220,.4)";
+      dctx.fill();
+    });
   }
 
-  if(lenis) lenis.raf(now);
-  passageTick(now, clamp((now - (frame._pt || now)) / 1000, .001, .033));
+  /* Lenis rides this clock (or the GSAP ticker when GSAP exists) */
+  if(lenis && !lenisOnGsap){
+    lenis.raf(now);
+    if(lenis.isScrolling || Math.abs(lenis.velocity || 0) > .01) needsNext = true;
+  }
+  if(passageTick(now, clamp((now - (frame._pt || now)) / 1000, .001, .033))) needsNext = true;
   frame._pt = now;
 
-  /* turn card */
+  /* turn card: only while the sheet is open and still settling */
   if(detailOpen){
     turnY += (turnTarget - turnY) * .1;
+    if(turning || Math.abs(turnTarget - turnY) > .01) needsNext = true;
     turnCard.style.transform = "rotateY(" + turnY.toFixed(2) + "deg) rotateX(" + (Math.abs(turnY)*-.06).toFixed(2) + "deg)";
     turnSheen.style.transform = "translateX(" + (-70 + turnY*2.1).toFixed(1) + "%)";
   }
 
-  /* cursor */
+  /* cursor: follow until settled, hot-state checked once a frame */
   if(finePointer && !reduced){
+    if(cursorTarget !== cursorSeen){
+      cursorSeen = cursorTarget;
+      var hot = cursorSeen && cursorSeen.closest &&
+        cursorSeen.closest("a,button,.slab-hit,.turn-card,input,textarea");
+      cursor.classList.toggle("grow", !!hot);
+    }
     ccx += (cx - ccx) * .2; ccy += (cy - ccy) * .2;
-    cursor.style.transform = "translate3d(" + ccx + "px," + ccy + "px,0)";
+    cursor.style.transform = "translate3d(" + ccx.toFixed(1) + "px," + ccy.toFixed(1) + "px,0)";
+    if(Math.abs(cx - ccx) > .1 || Math.abs(cy - ccy) > .1) needsNext = true;
   }
-  requestAnimationFrame(frame);
+
+  if(needsNext) wakeClock();
 }
 
 
@@ -4702,7 +4945,7 @@ document.addEventListener("pointerdown", function(e){
   rip.style.top = (e.clientY - r.top) + "px";
   host.appendChild(rip);
   setTimeout(function(){ rip.remove(); }, 480);
-});
+}, {passive:true});
 /* specular sheen follows the pointer across glass */
 if(finePointer && !reduced){
   var sheenQueued = false, sheenEvent = null;
@@ -4710,7 +4953,7 @@ if(finePointer && !reduced){
     sheenEvent = e;
     if(sheenQueued) return;
     sheenQueued = true;
-    requestAnimationFrame(function(){
+    queueFrame(function(){
       sheenQueued = false;
       var ev = sheenEvent;
       if(!ev || !ev.target.closest) return;
@@ -4745,9 +4988,30 @@ if("IntersectionObserver" in window){
 /* ================= init ================= */
 applyLang("ar");
 observeReveals();
+measureScroll();
 onScroll();
-window.addEventListener("resize", function(){ sizeDust(); onScroll(); renderPassage(0); });
-requestAnimationFrame(frame);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  passageW = 0;
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    sizeDust(); measureScroll(); onScroll(); renderPassage(0); wakeClock();
+  }, 120);
+}, {passive:true});
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(function(){ measureScroll(); onScroll(); });
+}
+/* looping CSS animations rest while offscreen */
+if("IntersectionObserver" in window){
+  var animIO = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      en.target.classList.toggle("anim-paused", !en.isIntersecting);
+    });
+  });
+  document.querySelectorAll(".marquee-track,.badge-rotor svg,.passage-hand,.stage-hint .hand,.scroll-hint .line")
+    .forEach(function(el){ animIO.observe(el); });
+}
+wakeClock();
 
 })();
 </script>
@@ -4757,47 +5021,55 @@ requestAnimationFrame(frame);
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var fine=window.matchMedia("(pointer: fine)").matches;
 
-/* hero spotlight follows the pointer */
+/* hero spotlight follows the pointer (shared clock, no layout reads) */
 var hero=document.querySelector(".hero");
+var onFrame=window.moafOnFrame||function(cb){requestAnimationFrame(cb);};
 if(fine&&!reduced){
   var spotQueued=false,spotEvent=null;
   hero.addEventListener("pointermove",function(e){
     spotEvent=e; if(spotQueued) return; spotQueued=true;
-    requestAnimationFrame(function(){
+    onFrame(function(){
       spotQueued=false; var ev=spotEvent; if(!ev) return;
-      var r=hero.getBoundingClientRect();
-      hero.style.setProperty("--spotx",((ev.clientX-r.left)/r.width*100)+"%");
-      hero.style.setProperty("--spoty",((ev.clientY-r.top)/r.height*100)+"%");
+      hero.style.setProperty("--spotx",(ev.clientX/window.innerWidth*100)+"%");
+      hero.style.setProperty("--spoty",(ev.clientY/window.innerHeight*100)+"%");
     });
   },{passive:true});
 }
 
-/* magnetic buttons + tilt/spotlight cards (desktop) */
+/* magnetic buttons + tilt/spotlight cards (desktop): rect cached
+   on entry, work batched onto the shared clock once per frame */
 if(fine&&!reduced){
   document.querySelectorAll(".btn").forEach(function(b){
-    var queued=false,lastEv=null;
+    var queued=false,lastEv=null,rect=null;
+    b.addEventListener("pointerenter",function(){rect=b.getBoundingClientRect();},{passive:true});
     b.addEventListener("pointermove",function(e){
       lastEv=e; if(queued) return; queued=true;
-      requestAnimationFrame(function(){
+      onFrame(function(){
         queued=false; if(!lastEv||b.matches(":active")) return;
-        var r=b.getBoundingClientRect();
-        var dx=(lastEv.clientX-r.left-r.width/2)/r.width, dy=(lastEv.clientY-r.top-r.height/2)/r.height;
+        if(!rect) rect=b.getBoundingClientRect();
+        var dx=(lastEv.clientX-rect.left-rect.width/2)/rect.width, dy=(lastEv.clientY-rect.top-rect.height/2)/rect.height;
         b.style.transform="translate("+(dx*6)+"px,"+(dy*4-2)+"px)";
       });
     },{passive:true});
-    b.addEventListener("pointerleave",function(){b.style.transform="";});
-    b.addEventListener("pointerdown",function(){b.style.transform="";});
+    b.addEventListener("pointerleave",function(){b.style.transform="";rect=null;},{passive:true});
+    b.addEventListener("pointerdown",function(){b.style.transform="";},{passive:true});
   });
   document.querySelectorAll(".channel,.step,.qa,.intro-facts div").forEach(function(c){
+    var queued=false,lastEv=null,rect=null;
+    c.addEventListener("pointerenter",function(){rect=c.getBoundingClientRect();},{passive:true});
     c.addEventListener("pointermove",function(e){
-      var r=c.getBoundingClientRect();
-      var x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
-      c.style.setProperty("--mx",(x*100)+"%"); c.style.setProperty("--my",(y*100)+"%");
-      if(c.classList.contains("channel")||c.classList.contains("step")){
-        c.style.transform="perspective(900px) rotateY("+((x-.5)*6)+"deg) rotateX("+((.5-y)*5)+"deg) translateY(-4px)";
-      }
-    });
-    c.addEventListener("pointerleave",function(){c.style.transform="";});
+      lastEv=e; if(queued) return; queued=true;
+      onFrame(function(){
+        queued=false; if(!lastEv) return;
+        if(!rect) rect=c.getBoundingClientRect();
+        var x=(lastEv.clientX-rect.left)/rect.width,y=(lastEv.clientY-rect.top)/rect.height;
+        c.style.setProperty("--mx",(x*100)+"%"); c.style.setProperty("--my",(y*100)+"%");
+        if(c.classList.contains("channel")||c.classList.contains("step")){
+          c.style.transform="perspective(900px) rotateY("+((x-.5)*6)+"deg) rotateX("+((.5-y)*5)+"deg) translateY(-4px)";
+        }
+      });
+    },{passive:true});
+    c.addEventListener("pointerleave",function(){c.style.transform="";rect=null;},{passive:true});
   });
 }
 
@@ -4840,7 +5112,7 @@ var LEGAL={
    "قد تحتفظ منصات التواصل نفسها — واتساب والبريد وإنستغرام — بنسخ من مراسلاتك وفق سياساتها الخاصة، وهي خارج سيطرتنا.",
    "إن أردت حذف ما أرسلته إلينا، راسلنا على البريد وسنحذفه من جهتنا."]},
   terms:{title:"الشروط والأحكام",paras:[
-   "الأسعار المعروضة في هذا الموقع أسعار ثابتة تبدأ منها الخدمة، وليست سعراً نهائياً ملزماً. رقمك النهائي وموعد التسليم يُثبَّتان أمامك بعد محادثة قصيرة وقبل أن يبدأ أي عمل.",
+   "الأسعار المعروضة في هذا الموقع أسعار بداية ثابتة تبدأ منها الخدمة، وليست سعراً نهائياً ملزماً. رقمك النهائي وموعد التسليم يُثبَّتان أمامك بعد محادثة قصيرة وقبل أن يبدأ أي عمل.",
    "الدفع تحويل بنكي: 50٪ لبدء التنفيذ و50٪ عند التسليم، ما لم نتفق كتابةً على ترتيب آخر يناسب مشروعك. لا يبدأ التنفيذ قبل الاتفاق على النطاق والسعر والموعد.",
    "ترى العمل وتراجعه قبل النشر، وتُدخل ملاحظاتك ضمن نطاق العمل المتفق عليه. أي إضافة خارج النطاق تُسعَّر وتُتفق عليها قبل تنفيذها، فلا مفاجآت بعد البدء.",
    "المحتوى الذي تزودنا به — اسمك وصورك وأصنافك ومنتجاتك — يبقى ملكك، ومسؤولية صحته وحقوق استخدامه عليك. وما نبنيه لك يصبح لك بعد سداد كامل المبلغ المتفق عليه.",
@@ -4901,13 +5173,7 @@ if(pb) pb.addEventListener("click",function(){
   setTimeout(function(){ var n=document.getElementById("briefName"); if(n) n.focus({preventScroll:true}); }, reduced?60:850);
 });
 
-/* marquee rests when off-screen (smoothness budget) */
-var mq=document.querySelector(".marquee-track");
-if(mq&&"IntersectionObserver" in window){
-  new IntersectionObserver(function(en){
-    mq.style.animationPlayState=en[0].isIntersecting?"running":"paused";
-  }).observe(mq);
-}
+/* marquee rests offscreen via the shared animation observer */
 
 /* sticky mobile CTA: appears past the hero, rests at contact/footer */
 var sticky=document.getElementById("stickyCta");
@@ -4915,8 +5181,11 @@ if(sticky&&"IntersectionObserver" in window){
   var pastHero=false, atEnd=false;
   function syncSticky(){ var on=pastHero&&!atEnd; sticky.classList.toggle("show",on); sticky.setAttribute("aria-hidden",on?"false":"true"); sticky.querySelectorAll("a").forEach(function(a){ a.tabIndex=on?0:-1; }); }
   new IntersectionObserver(function(en){ pastHero=!en[0].isIntersecting; syncSticky(); },{rootMargin:"-72% 0px 0px 0px"}).observe(document.querySelector(".hero"));
+  var endState={};
   var endIO=new IntersectionObserver(function(en){
-    atEnd=en.some(function(e){return e.isIntersecting;}); syncSticky();
+    en.forEach(function(e){ endState[e.target.id||"footer"]=e.isIntersecting; });
+    atEnd=Object.keys(endState).some(function(k){return endState[k];});
+    syncSticky();
   },{rootMargin:"0px 0px -12% 0px"});
   ["contact"].forEach(function(id){ var el=document.getElementById(id); if(el) endIO.observe(el); });
   var ft=document.querySelector("footer"); if(ft) endIO.observe(ft);
@@ -4929,6 +5198,7 @@ if(sticky&&"IntersectionObserver" in window){
 "use strict";
 var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 var fine=window.matchMedia("(pointer: fine)").matches;
+var onFrame=window.moafOnFrame||function(cb){requestAnimationFrame(cb);};
 function isAr(){return document.documentElement.lang==="ar";}
 
 /* cursor learns words over the glass */
@@ -4938,7 +5208,7 @@ if(cursor&&fine&&!reduced){
   var queued=false,lastEv=null;
   window.addEventListener("pointermove",function(e){
     lastEv=e; if(queued) return; queued=true;
-    requestAnimationFrame(function(){
+    onFrame(function(){
       queued=false; var ev=lastEv; if(!ev||!ev.target.closest) return;
       var slab=ev.target.closest(".slab-face"), turn=ev.target.closest(".turn-card");
       if(slab||turn){
@@ -4967,21 +5237,25 @@ if(footBig){
     });
   })(footBig);
   if(fine&&!reduced){
-    var fq=false,fev=null;
+    var fq=false,fev=null,centers=null;
+    footBig.addEventListener("pointerenter",function(){
+      centers=letters.map(function(l){var r=l.getBoundingClientRect();return r.left+r.width/2;});
+    },{passive:true});
     footBig.addEventListener("pointermove",function(e){
       fev=e; if(fq) return; fq=true;
-      requestAnimationFrame(function(){
+      onFrame(function(){
         fq=false; if(!fev) return;
-        letters.forEach(function(l){
-          var r=l.getBoundingClientRect(), cx=r.left+r.width/2;
-          var d=Math.abs(fev.clientX-cx), lift=Math.max(0,1-d/190);
+        if(!centers) centers=letters.map(function(l){var r=l.getBoundingClientRect();return r.left+r.width/2;});
+        letters.forEach(function(l,i){
+          var d=Math.abs(fev.clientX-centers[i]), lift=Math.max(0,1-d/190);
           l.style.transform="translateY("+(-lift*16)+"px)";
         });
       });
     },{passive:true});
     footBig.addEventListener("pointerleave",function(){
+      centers=null;
       letters.forEach(function(l){l.style.transform="";});
-    });
+    },{passive:true});
   }
   letters.forEach(function(l){
     l.addEventListener("pointerdown",function(){
@@ -5046,12 +5320,18 @@ document.querySelectorAll("#heroTitle .ltr").forEach(function(l){
 /* cards lean toward the pointer, gently */
 if(fine&&!reduced){
   document.querySelectorAll(".found-card,.price-card,.other-card").forEach(function(c){
+    var queued=false,lastEv=null,rect=null;
+    c.addEventListener("pointerenter",function(){rect=c.getBoundingClientRect();},{passive:true});
     c.addEventListener("pointermove",function(e){
-      var r=c.getBoundingClientRect();
-      var x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-      c.style.transform="perspective(900px) rotateY("+((x-.5)*5)+"deg) rotateX("+((.5-y)*4)+"deg) translateY(-3px)";
-    });
-    c.addEventListener("pointerleave",function(){c.style.transform="";});
+      lastEv=e; if(queued) return; queued=true;
+      onFrame(function(){
+        queued=false; if(!lastEv) return;
+        if(!rect) rect=c.getBoundingClientRect();
+        var x=(lastEv.clientX-rect.left)/rect.width, y=(lastEv.clientY-rect.top)/rect.height;
+        c.style.transform="perspective(900px) rotateY("+((x-.5)*5)+"deg) rotateX("+((.5-y)*4)+"deg) translateY(-3px)";
+      });
+    },{passive:true});
+    c.addEventListener("pointerleave",function(){c.style.transform="";rect=null;},{passive:true});
   });
 }
 
