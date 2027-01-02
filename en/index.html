@@ -3119,6 +3119,15 @@ html[dir="rtl"] h2{letter-spacing:0}
 .kicker::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);flex:0 0 auto;opacity:.9}
 section{scroll-margin-top:96px}
 @media(prefers-reduced-motion:reduce){.hero::after{opacity:.08}}
+
+/* Eyebrow contrast fix: the beige hero disc passes behind the
+   translucent kicker strip and washed out its last words. The
+   strip becomes dark opaque glass so its text keeps full
+   contrast over the disc in both languages; identity unchanged. */
+.hero-eyebrow{
+  position:relative;z-index:4;color:var(--cream);
+  background:linear-gradient(135deg,rgba(51,35,28,.92),rgba(36,24,18,.88));
+}
 </style>
 </head>
 <body>
