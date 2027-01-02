@@ -114,7 +114,6 @@ nav.links a:hover::after{transform:scaleX(1)}
 .nav-actions{display:flex;align-items:center;gap:10px}
 .lang-btn{
   border:1px solid rgba(242,233,220,.4);border-radius:999px;padding:7px 16px;
-  font-family:"Montserrat","IBM Plex Sans Arabic","Noto Kufi Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
   font-size:13px;font-weight:700;letter-spacing:.05em;min-height:38px;
   transition:background .3s,color .3s,border-color .3s;
 }
@@ -3098,6 +3097,17 @@ footer{content-visibility:auto;contain-intrinsic-size:auto 720px}
   .js .reveal{transition:opacity .2s linear!important;transform:none!important}
   .passage.dragging .slab,.passage.is-moving .slab,#langVeil.on .veil-half{will-change:auto}
 }
+
+/* Mazi editorial-classic layer 2027-01-02: halftone, quiet huge titles, technical micro-details. Identity unchanged. */
+.hero::after,.pricing::before,.founding::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;background-image:radial-gradient(circle,rgba(242,233,220,.55) 1px,transparent 1.4px);background-size:14px 14px;-webkit-mask-image:linear-gradient(180deg,transparent,#000 18%,#000 55%,transparent 92%);mask-image:linear-gradient(180deg,transparent,#000 18%,#000 55%,transparent 92%)}
+.pricing,.founding{position:relative}
+.pricing::before,.founding::before{background-image:radial-gradient(circle,rgba(73,50,41,.5) 1px,transparent 1.4px);opacity:.10}
+h2{letter-spacing:-.01em;text-wrap:balance}
+html[dir="rtl"] h2{letter-spacing:0}
+.kicker{font-variant-numeric:tabular-nums}
+.kicker::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);flex:0 0 auto;opacity:.9}
+section{scroll-margin-top:96px}
+@media(prefers-reduced-motion:reduce){.hero::after{opacity:.08}}
 </style>
 </head>
 <body>
